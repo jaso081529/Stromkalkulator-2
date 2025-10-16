@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stromkalkulation – Energie & Kosten</title>
+  <meta name="description" content="Einfache, offline-fähige App zur Strom- und Tarif-Kalkulation.">
+  <style>
+    :root{
+      --gap: 14px;
+      --radius: 12px;
+      --shadow: 0 6px 24px rgba(0,0,0,.08);
+      --bg: #0f1115;
+      --panel: #161a22;
+      --panel2: #1b2130;
+      --text: #eef2ff;
+      --muted: #9aa4b2;
+      --accent: #4da3ff;
+      --good: #3ddc97;
+      --bad: #ff6b6b;
+      --warn:#ffb74d;
+      --border: #2a3245;
+      --input: #121723;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji','Segoe UI Emoji';
+      background: linear-gradient(180deg, #0e1014, #0b0d12);
+      color: var(--text);
+    }
+    header{
+      position:sticky; top:0; z-index:5;
+      background: rgba(15,17,21,.75); backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--border);
+    }
+    .wrap{max-width:1200px; margin:0 auto; padding: 16px;}
+    .title{
+      display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    }
+    .title h1{margin:0; font-size: clamp(20px, 3.4vw, 28px);}
+    .subtitle{color:var(--muted); font-size: 14px}
+    main{padding: 20px 0;}
+    .grid{
+      display:grid; gap: var(--gap);
+      grid-template-columns: repeat(12, 1fr);
+    }
+    .card{
+      background: linear-gradient(180deg, var(--panel), var(--panel2));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+    .span-6{grid-column: span 6;}
+    .span-8{grid-column: span 8;}
+    .span-4{grid-column: span 4;}
+    .span-12{grid-column: span 12;}
+    @media (max-width: 900px){
+      .span-6, .span-8, .span-4, .span-12{grid-column: 1/-1;}
+    }
+
+    h2{margin:0 0 8px 0; font-size: 18px}
+    h3{margin:12px 0 6px 0; font-size: 15px; color:var(--muted)}
+    label{font-size:13px; color:var(--muted)}
+    input, select, button, textarea{
+      font:inherit; color:var(--text);
+    }
+    input[type="number"], input[type="text"]{
+      width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border);
+      background: var(--input); outline:none;
+    }
+    input::placeholder{color:#6d778a}
+    .row{display:grid; grid-template-columns: 1fr 1fr; gap: var(--gap);}
+    .row3{display:grid; grid-template-columns: repeat(3,1fr); gap: var(--gap);}
+    .row4{display:grid; grid-template-columns: repeat(4,1fr); gap: var(--gap);}
+    @media (max-width: 900px){ .row, .row3, .row4{grid-template-columns: 1fr;} }
+    .muted{color:var(--muted)}
+    .inline{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+    .pill{
+      display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px;
+      background:#101622; border:1px solid var(--border); color:var(--muted); font-size:13px;
+    }
+    .btn{
+      padding:10px 14px; border-radius:10px; border:1px solid var(--border);
+      background: #101a2b; cursor:pointer;
+    }
+    .btn:hover{filter:brightness(1.05)}
+    .btn.primary{background: linear-gradient(180deg, #245eea, #1d4ed8); border-color:#294acc}
+    .btn.good{background: linear-gradient(180deg, #1a8f61, #137a52); border-color:#176b4b}
+    .btn.warn{background: linear-gradient(180deg, #b36b09, #9a5601); border-color:#7e4500}
+    .btn.ghost{background:transparent}
+    table{width:100%; border-collapse: collapse; border:1px solid var(--border); overflow:hidden; border-radius:10px}
+    th, td{padding:10px 8px; border-bottom:1px solid var(--border); text-align:left; font-size:13px}
+    th{background:#121827; color:#c7d2fe; position:sticky; top:0; z-index:2}
+    tbody tr:hover{background:#0f1522}
+    .right{text-align:right}
+    .danger{color:var(--bad)}
+    .good{color:var(--good)}
+    .kpi{
+      display:grid; gap:10px; grid-template-columns: repeat(4,1fr);
+    }
+    .kpi .k{
+      background: #0e1422; border:1px solid var(--border); border-radius:12px; padding:12px;
+    }
+    .k .v{font-size: clamp(18px, 3vw, 26px); font-weight:600}
+    .k .l{color:var(--muted); font-size:12px}
+    .hr{height:1px; background:var(--border); margin: 10px 0 16px}
+    .footer{padding:20px 0; color:var(--muted); font-size:12px}
+    .note{font-size:12px; color:var(--muted)}
+    .tag{display:inline-block; background:#0e1422; border:1px solid var(--border); padding:2px 8px; border-radius:999px; font-size:12px; color:#9fb0ff}
+    .badge{display:inline-block; padding:4px 8px; border-radius:8px; font-size:12px; background:#0e1422; border:1px solid var(--border); color:#b3e6c5}
+    .section-actions{display:flex; gap:10px; flex-wrap:wrap}
+    .small{font-size:12px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap title">
+      <h1>⚡ Stromkalkulation</h1>
+      <span class="pill">Offline nutzbar</span>
+      <span class="pill">Lokale Speicherung</span>
+      <span class="pill">Export / Import</span>
+      <div class="subtitle">Geräte-Verbrauch, Tarif-Kosten, PV-Einsparungen & Tarifvergleich – alles in einer übersichtlichen App.</div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid">
+      <section class="card span-6" id="tarif">
+        <h2>1) Tarif & Grundeinstellungen</h2>
+        <div class="row">
+          <div>
+            <label for="arbeitspreis">Arbeitspreis (€/kWh, brutto)</label>
+            <input id="arbeitspreis" type="text" inputmode="decimal" placeholder="z. B. 0,34">
+          </div>
+          <div>
+            <label for="grundpreis">Grundpreis (€/Monat, brutto)</label>
+            <input id="grundpreis" type="text" inputmode="decimal" placeholder="z. B. 12,90">
+          </div>
+        </div>
+        <div class="row">
+          <div class="inline">
+            <input id="ust19" type="checkbox" checked>
+            <label for="ust19">19 % MwSt. ist bereits enthalten (Haushalt)</label>
+          </div>
+          <div class="inline">
+            <input id="useGross" type="checkbox" checked>
+            <label for="useGross">Bruttopreise verwenden</label>
+          </div>
+        </div>
+        <div class="section-actions" style="margin-top:12px">
+          <button class="btn" id="btnLoadDemo">Demo-Daten laden</button>
+          <button class="btn" id="btnReset">Alles zurücksetzen</button>
+          <button class="btn" id="btnSave">Speichern</button>
+        </div>
+        <div class="note" style="margin-top:8px">Hinweis: Diese App rechnet standardmäßig mit Bruttopreisen (inkl. MwSt.). Für geschäftliche Netto-Rechnungen deaktivieren.</div>
+      </section>
+
+      <section class="card span-6" id="pv">
+        <h2>2) PV & Einspeisung (optional)</h2>
+        <div class="row">
+          <div>
+            <label for="pv_kwh">PV-Erzeugung (kWh/Monat)</label>
+            <input id="pv_kwh" type="text" inputmode="decimal" placeholder="z. B. 150">
+          </div>
+          <div>
+            <label for="pv_self">Eigenverbrauch (%)</label>
+            <input id="pv_self" type="text" inputmode="decimal" placeholder="z. B. 40">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="einspeise">Einspeisevergütung (€/kWh)</label>
+            <input id="einspeise" type="text" inputmode="decimal" placeholder="z. B. 0,08">
+          </div>
+          <div class="inline">
+            <input id="pv_enable" type="checkbox">
+            <label for="pv_enable">PV-Berechnung aktivieren</label>
+          </div>
+        </div>
+        <div class="note">PV-Sparen wird von den Gesamtkosten abgezogen (Eigenverbrauch) bzw. als Gutschrift (Einspeisung) berücksichtigt.</div>
+      </section>
+
+      <section class="card span-12" id="geraete">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap">
+          <h2 style="margin:0">3) Geräte & Nutzung</h2>
+          <div class="section-actions">
+            <button class="btn" id="btnAdd">+ Gerät hinzufügen</button>
+            <button class="btn" id="btnExportCSV">CSV exportieren</button>
+            <label class="btn" for="fileImport" title="JSON importieren">JSON importieren<input id="fileImport" type="file" accept="application/json" style="display:none"></label>
+          </div>
+        </div>
+        <div class="hr"></div>
+        <div style="overflow:auto">
+          <table id="tbl">
+            <thead>
+              <tr>
+                <th>Gerät</th>
+                <th class="right">Leistung (W)</th>
+                <th class="right">Menge</th>
+                <th class="right">Std/Tag</th>
+                <th class="right">Tage/Monat</th>
+                <th class="right">kWh/Monat</th>
+                <th class="right">Kosten/Monat</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+            <tfoot>
+              <tr>
+                <th colspan="5" class="right">Summe Geräte</th>
+                <th class="right" id="sumKwh">0,00</th>
+                <th class="right" id="sumCost">0,00 €</th>
+                <th></th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <div class="note" style="margin-top:6px">Tipp: Auch Standby-Geräte mit geringer Leistung addieren sich über den Monat. Für 24/7-Geräte setze z. B. 24 Std/Tag und 30 Tage/Monat.</div>
+      </section>
+
+      <section class="card span-8" id="summary">
+        <h2>4) Zusammenfassung</h2>
+        <div class="kpi" id="kpis">
+          <div class="k">
+            <div class="v" id="kpi_kwh">0,00 kWh</div>
+            <div class="l">Monatlicher Verbrauch</div>
+          </div>
+          <div class="k">
+            <div class="v" id="kpi_cost">0,00 €</div>
+            <div class="l">Monatliche Kosten (inkl. Grundpreis)</div>
+          </div>
+          <div class="k">
+            <div class="v" id="kpi_year">0,00 €</div>
+            <div class="l">Jährliche Kosten</div>
+          </div>
+          <div class="k">
+            <div class="v" id="kpi_pv">0,00 €</div>
+            <div class="l">PV-Effekt (Monat)</div>
+          </div>
+        </div>
+        <div class="hr"></div>
+        <div class="row">
+          <div>
+            <h3>Details</h3>
+            <div class="small">
+              <div>Grundpreis/Monat: <span id="out_grundpreis">0,00 €</span></div>
+              <div>Arbeitspreis: <span id="out_arbeitspreis">0,00 €/kWh</span></div>
+              <div>Geräte-Kosten/Monat: <span id="out_geraetecost">0,00 €</span></div>
+              <div>PV-Gutschrift/Monat: <span id="out_pvcredit">0,00 €</span></div>
+            </div>
+          </div>
+          <div>
+            <h3>Aktionen</h3>
+            <div class="section-actions">
+              <button class="btn primary" id="btnPrint">Als PDF drucken</button>
+              <button class="btn good" id="btnExport">Daten exportieren (JSON)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card span-4" id="compare">
+        <h2>5) Tarifvergleich</h2>
+        <div class="row">
+          <div>
+            <label for="cmp_kwh">Verbrauch (kWh/Monat)</label>
+            <input id="cmp_kwh" type="text" inputmode="decimal" placeholder="auto aus Geräten">
+          </div>
+          <div>
+            <label for="cmp_monate">Zeitraum (Monate)</label>
+            <input id="cmp_monate" type="number" min="1" value="12">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <h3>Tarif A (aktuell)</h3>
+            <div class="row">
+              <input id="a_ap" type="text" inputmode="decimal" placeholder="Arbeitspreis €/kWh">
+              <input id="a_gp" type="text" inputmode="decimal" placeholder="Grundpreis €/Monat">
+            </div>
+          </div>
+          <div>
+            <h3>Tarif B (Alternative)</h3>
+            <div class="row">
+              <input id="b_ap" type="text" inputmode="decimal" placeholder="Arbeitspreis €/kWh">
+              <input id="b_gp" type="text" inputmode="decimal" placeholder="Grundpreis €/Monat">
+            </div>
+          </div>
+        </div>
+        <div class="hr"></div>
+        <div class="small">
+          <div>Gesamt A: <span id="cmp_a">–</span></div>
+          <div>Gesamt B: <span id="cmp_b">–</span></div>
+          <div>Diff (B − A): <span id="cmp_diff">–</span></div>
+        </div>
+        <div class="section-actions" style="margin-top:8px">
+          <button class="btn" id="btnCmpFromMain">Werte von oben übernehmen</button>
+          <button class="btn" id="btnCmpCalc">Vergleichen</button>
+        </div>
+      </section>
+
+      <section class="card span-12">
+        <h2>Hinweise</h2>
+        <ul class="small">
+          <li>Diese App ist offline-fähig. Speichern/Laden erfolgt lokal im Browser (localStorage) oder über Export/Import.</li>
+          <li>Alle Werte in Euro (EUR) und kWh. Dezimaltrenner: Punkt oder Komma möglich.</li>
+          <li>Ergebnisse sind ohne Gewähr. Netzgebühren, Preisbremsen oder Stufenpreise sind optional und hier nicht abgebildet.</li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="footer">
+      <span class="tag">Version 1.0.0</span>
+      <span class="tag">© 2025</span>
+    </div>
+  </main>
+
+  <script>
+    // ---------- Helpers ----------
+    const qs = (s, el=document) => el.querySelector(s);
+    const qsa = (s, el=document) => [...el.querySelectorAll(s)];
+    const fmtEur = (v) => (isNaN(v)||!isFinite(v)) ? '–' : v.toLocaleString('de-DE', {style:'currency', currency:'EUR'});
+    const fmtNum = (v, d=2) => (isNaN(v)||!isFinite(v)) ? '–' : v.toLocaleString('de-DE', {minimumFractionDigits:d, maximumFractionDigits:d});
+    const parseNum = (str) => {
+      if (typeof str === 'number') return str;
+      if (!str) return 0;
+      // Allow both comma and dot; strip spaces
+      str = String(str).replace(/\s+/g,'').replace(',', '.');
+      const n = Number(str);
+      return isNaN(n) ? 0 : n;
+    };
+
+    // ---------- State ----------
+    let state = {
+      arbeitspreis: 0.34,
+      grundpreis: 12.9,
+      ust19: true,
+      useGross: true,
+      pv_enable: false,
+      pv_kwh: 0,
+      pv_self: 40,
+      einspeise: 0.08,
+      geraete: [
+        {name:'Kühlschrank A++', watt: 40, qty:1, hours:24, days:30},
+        {name:'Gaming-PC', watt: 350, qty:1, hours:3, days:30},
+        {name:'Waschmaschine', watt: 2000, qty:1, hours:0.5, days:12}
+      ]
+    };
+
+    const STORAGE_KEY = 'stromapp_state_v1';
+
+    function saveLocal(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      toast('Gespeichert.');
+    }
+    function loadLocal(){
+      const s = localStorage.getItem(STORAGE_KEY);
+      if (s){
+        try{ state = JSON.parse(s); }catch(e){}
+      }
+    }
+
+    function toast(msg){
+      const t = document.createElement('div');
+      t.textContent = msg;
+      t.style.position='fixed'; t.style.bottom='20px'; t.style.right='20px'; t.style.padding='10px 14px';
+      t.style.background='#101a2b'; t.style.border='1px solid var(--border)'; t.style.borderRadius='10px';
+      t.style.boxShadow= '0 8px 30px rgba(0,0,0,.25)'; t.style.zIndex=9999; t.style.color='var(--text)';
+      document.body.appendChild(t);
+      setTimeout(()=>t.remove(), 1800);
+    }
+
+    // ---------- Rendering ----------
+    function bindInputs(){
+      qs('#arbeitspreis').value = state.arbeitspreis;
+      qs('#grundpreis').value   = state.grundpreis;
+      qs('#ust19').checked      = state.ust19;
+      qs('#useGross').checked   = state.useGross;
+
+      qs('#pv_enable').checked  = state.pv_enable;
+      qs('#pv_kwh').value       = state.pv_kwh;
+      qs('#pv_self').value      = state.pv_self;
+      qs('#einspeise').value    = state.einspeise;
+    }
+
+    function renderTable(){
+      const tbody = qs('#tbody');
+      tbody.innerHTML = '';
+      state.geraete.forEach((g, idx)=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><input type="text" value="${g.name||''}" data-f="name"></td>
+          <td class="right"><input class="right" type="text" value="${g.watt}" data-f="watt"></td>
+          <td class="right"><input class="right" type="text" value="${g.qty}" data-f="qty"></td>
+          <td class="right"><input class="right" type="text" value="${g.hours}" data-f="hours"></td>
+          <td class="right"><input class="right" type="text" value="${g.days}" data-f="days"></td>
+          <td class="right" data-kwh>0,00</td>
+          <td class="right" data-cost>0,00 €</td>
+          <td class="right"><button class="btn warn" data-del="${idx}">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+
+        // listeners
+        qsa('input', tr).forEach(inp=>{
+          inp.addEventListener('input', ()=>{
+            const f = inp.dataset.f;
+            let val = inp.value;
+            if (['watt','qty','hours','days'].includes(f)) val = parseNum(val);
+            state.geraete[idx][f] = (f==='name')? String(val): Number(val);
+            calcAndRender();
+          });
+        });
+        qs('[data-del]', tr).addEventListener('click', ()=>{
+          state.geraete.splice(idx,1);
+          renderTable();
+          calcAndRender();
+        });
+      });
+    }
+
+    function calcAndRender(){
+      // Tarif
+      let ap = parseNum(qs('#arbeitspreis').value);
+      let gp = parseNum(qs('#grundpreis').value);
+      state.arbeitspreis = ap; state.grundpreis = gp;
+      state.ust19 = qs('#ust19').checked;
+      state.useGross = qs('#useGross').checked;
+
+      // PV
+      state.pv_enable = qs('#pv_enable').checked;
+      state.pv_kwh = parseNum(qs('#pv_kwh').value);
+      state.pv_self = parseNum(qs('#pv_self').value);
+      state.einspeise = parseNum(qs('#einspeise').value);
+
+      // Netto/Brutto (optional einfache Logik)
+      if (!state.useGross && state.ust19){
+        ap = ap * 1.19;
+        gp = gp * 1.19;
+      }
+
+      let sumKwh = 0, sumCost = 0;
+      const rows = qsa('#tbody tr');
+      rows.forEach((tr, i)=>{
+        const g = state.geraete[i];
+        const kwh = (parseNum(g.watt) * parseNum(g.qty) * parseNum(g.hours) * parseNum(g.days)) / 1000;
+        const cost = kwh * ap;
+        sumKwh += kwh; sumCost += cost;
+
+        qs('[data-kwh]', tr).textContent = fmtNum(kwh, 2);
+        qs('[data-cost]', tr).textContent = fmtEur(cost);
+      });
+
+      // PV effect
+      let pvCredit = 0;
+      if (state.pv_enable){
+        const selfKwh = state.pv_kwh * (state.pv_self/100);
+        const feedKwh = Math.max(0, state.pv_kwh - selfKwh);
+        pvCredit = (selfKwh * ap) + (feedKwh * state.einspeise);
+      }
+
+      const monthly = gp + sumCost - pvCredit;
+      const yearly = monthly * 12;
+
+      // Outputs
+      qs('#sumKwh').textContent = fmtNum(sumKwh,2);
+      qs('#sumCost').textContent = fmtEur(sumCost);
+      qs('#kpi_kwh').textContent = fmtNum(sumKwh,2) + ' kWh';
+      qs('#kpi_cost').textContent = fmtEur(monthly);
+      qs('#kpi_year').textContent = fmtEur(yearly);
+      qs('#kpi_pv').textContent = fmtEur(-pvCredit);
+
+      qs('#out_grundpreis').textContent = fmtEur(gp);
+      qs('#out_arbeitspreis').textContent = fmtNum(ap,4) + ' €/kWh';
+      qs('#out_geraetecost').textContent = fmtEur(sumCost);
+      qs('#out_pvcredit').textContent = fmtEur(pvCredit);
+
+      // Vergleich: auto-fill Verbrauch
+      qs('#cmp_kwh').placeholder = fmtNum(sumKwh,2);
+
+      return {sumKwh, ap, gp, monthly};
+    }
+
+    function addDeviceRow(pref={}){
+      state.geraete.push(Object.assign({name:'Neues Gerät', watt:100, qty:1, hours:1, days:30}, pref));
+      renderTable();
+      calcAndRender();
+    }
+
+    function exportJSON(){
+      const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'stromkalkulation-daten.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCSV(){
+      const sep = ';';
+      let csv = ['Gerät;Watt;Menge;Std/Tag;Tage/Monat;kWh/Monat;Kosten/Monat'];
+      // need current AP to compute cost
+      const {ap} = calcAndRender();
+      state.geraete.forEach(g=>{
+        const kwh = (parseNum(g.watt) * parseNum(g.qty) * parseNum(g.hours) * parseNum(g.days)) / 1000;
+        const cost = kwh * ap;
+        csv.push([g.name, g.watt, g.qty, g.hours, g.days, kwh.toFixed(2), cost.toFixed(2)].join(sep));
+      });
+      const blob = new Blob([csv.join('\n')], {type:'text/csv;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download='stromkalkulation-geraete.csv'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSON(file){
+      const reader = new FileReader();
+      reader.onload = (e)=>{
+        try{
+          const data = JSON.parse(e.target.result);
+          if (data && data.geraete){ state = Object.assign(state, data); }
+          bindInputs(); renderTable(); calcAndRender();
+          toast('Import erfolgreich.');
+        }catch(err){
+          alert('Import fehlgeschlagen: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function printPDF(){
+      window.print();
+    }
+
+    // Tarifvergleich
+    function compareTariffs(){
+      const {sumKwh} = calcAndRender();
+      const kwh = parseNum(qs('#cmp_kwh').value) || sumKwh;
+      const months = Math.max(1, parseNum(qs('#cmp_monate').value) || 12);
+
+      const a_ap = parseNum(qs('#a_ap').value) || state.arbeitspreis;
+      const a_gp = parseNum(qs('#a_gp').value) || state.grundpreis;
+      const b_ap = parseNum(qs('#b_ap').value) || state.arbeitspreis*0.95;
+      const b_gp = parseNum(qs('#b_gp').value) || state.grundpreis;
+
+      const A = months * (a_gp + kwh * a_ap);
+      const B = months * (b_gp + kwh * b_ap);
+      qs('#cmp_a').textContent = fmtEur(A);
+      qs('#cmp_b').textContent = fmtEur(B);
+      const diff = B - A;
+      const el = qs('#cmp_diff');
+      el.textContent = (diff>=0? '+':'') + fmtEur(diff);
+      el.className = 'small ' + (diff<0 ? 'good':'danger');
+    }
+
+    // ---------- Events ----------
+    function attachEvents(){
+      ['arbeitspreis','grundpreis','ust19','useGross','pv_enable','pv_kwh','pv_self','einspeise'].forEach(id=>{
+        qs('#'+id).addEventListener('input', calcAndRender);
+        qs('#'+id).addEventListener('change', calcAndRender);
+      });
+      qs('#btnAdd').addEventListener('click', ()=> addDeviceRow());
+      qs('#btnExport').addEventListener('click', exportJSON);
+      qs('#btnExportCSV').addEventListener('click', exportCSV);
+      qs('#fileImport').addEventListener('change', (e)=> e.target.files[0] && importJSON(e.target.files[0]));
+      qs('#btnPrint').addEventListener('click', printPDF);
+      qs('#btnSave').addEventListener('click', saveLocal);
+      qs('#btnReset').addEventListener('click', ()=>{
+        if(confirm('Wirklich alle Daten löschen?')){
+          localStorage.removeItem(STORAGE_KEY);
+          location.reload();
+        }
+      });
+      qs('#btnLoadDemo').addEventListener('click', ()=>{
+        state = {
+          arbeitspreis: 0.34,
+          grundpreis: 12.90,
+          ust19: true,
+          useGross: true,
+          pv_enable: true,
+          pv_kwh: 180,
+          pv_self: 45,
+          einspeise: 0.085,
+          geraete: [
+            {name:'Kühlschrank A++', watt: 40, qty:1, hours:24, days:30},
+            {name:'Gaming-PC', watt: 350, qty:1, hours:3, days:30},
+            {name:'Waschmaschine', watt: 2000, qty:1, hours:0.5, days:12},
+            {name:'Trockner', watt: 2200, qty:1, hours:0.5, days:8},
+            {name:'Fernseher', watt: 100, qty:1, hours:4, days:30}
+          ]
+        };
+        bindInputs(); renderTable(); calcAndRender();
+      });
+
+      // Vergleich
+      qs('#btnCmpCalc').addEventListener('click', compareTariffs);
+      qs('#btnCmpFromMain').addEventListener('click', ()=>{
+        qs('#a_ap').value = state.arbeitspreis;
+        qs('#a_gp').value = state.grundpreis;
+        qs('#b_ap').value = (state.arbeitspreis * 0.95).toFixed(4);
+        qs('#b_gp').value = state.grundpreis.toFixed(2);
+        compareTariffs();
+      });
+    }
+
+    // ---------- Init ----------
+    function init(){
+      loadLocal();
+      bindInputs();
+      renderTable();
+      calcAndRender();
+      attachEvents();
+    }
+    init();
+  </script>
+</body>
+</html>

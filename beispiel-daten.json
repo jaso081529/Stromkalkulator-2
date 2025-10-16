@@ -1,0 +1,33 @@
+{
+  "arbeitspreis": 0.34,
+  "grundpreis": 12.9,
+  "ust19": true,
+  "useGross": true,
+  "pv_enable": true,
+  "pv_kwh": 180,
+  "pv_self": 45,
+  "einspeise": 0.085,
+  "geraete": [
+    {
+      "name": "Kühlschrank A++",
+      "watt": 40,
+      "qty": 1,
+      "hours": 24,
+      "days": 30
+    },
+    {
+      "name": "Gaming-PC",
+      "watt": 350,
+      "qty": 1,
+      "hours": 3,
+      "days": 30
+    },
+    {
+      "name": "Waschmaschine",
+      "watt": 2000,
+      "qty": 1,
+      "hours": 0.5,
+      "days": 12
+    }
+  ]
+}
